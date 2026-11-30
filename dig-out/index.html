@@ -126,6 +126,7 @@ box-shadow:0 5px 0 #7daabc,0 8px 10px rgba(45,83,100,.16);transition:.12s}
 <section id="brief" class="screen">
   <div class="brief-card fade-in">
     <div class="brief-logo">DIG OUT</div>
+    <div style="margin-top:8px;font-size:12px;font-weight:1000;color:#6d8494" id="briefLevel">NIVEAU 1 / AVALANCHE</div>
     <div class="brief-world">🏔️</div>
     <div class="brief-title">AVALANCHE</div>
     <div class="brief-sub">Mission de sauvetage</div>
@@ -141,13 +142,18 @@ box-shadow:0 5px 0 #7daabc,0 8px 10px rgba(45,83,100,.16);transition:.12s}
 <section id="game" class="screen">
   <div class="game-top">
     <div class="topbar">
-      <div class="mini-logo">DIG OUT</div>
+      <div><div class="mini-logo">DIG OUT</div><div id="gameLevel" style="font-size:9px;font-weight:1000;color:#6d8494;margin-top:2px">NIVEAU 1</div></div>
       <div class="pills">
         <span class="pill">❤️ <span id="saved">0</span>/2</span>
         <span class="pill">⚡ <span id="moves">40</span></span>
       </div>
     </div>
-    <div class="goalbar"><span>🏔️ Avalanche</span><span>Sauve 2 personnes</span></div>
+    <div class="goalbar"><span id="worldLabel">🏔️ Avalanche</span><span id="goalLabel">Sauve 2 personnes</span></div>
+    <div id="levelProgress" style="display:flex;gap:5px;margin-top:7px">
+      <i style="height:6px;flex:1;border-radius:999px;background:#ff9a35"></i>
+      <i style="height:6px;flex:1;border-radius:999px;background:#dce7ed"></i>
+      <i style="height:6px;flex:1;border-radius:999px;background:#dce7ed"></i>
+    </div>
   </div>
 
   <div class="boardwrap">
@@ -186,16 +192,40 @@ box-shadow:0 5px 0 #7daabc,0 8px 10px rgba(45,83,100,.16);transition:.12s}
 <script>
 (() => {
   const N=6,TOTAL=36,$=q=>document.querySelector(q),rnd=n=>Math.floor(Math.random()*n);
-  let state={};
+  let state={}, level=1;
+  const WORLDS=[
+    {name:"🏔️ Avalanche",title:"AVALANCHE"},
+    {name:"🌊 Noyade",title:"NOYADE"},
+    {name:"🏚️ Séisme",title:"SÉISME"}
+  ];
+  function worldIndex(){ return Math.floor((level-1)/3)%WORLDS.length; }
+  function stageInWorld(){ return ((level-1)%3)+1; }
+  function levelConfig(){
+    const stage=stageInWorld();
+    if(stage===1)return {targets:2,moves:42,maxDepth:2,loot:.22};
+    if(stage===2)return {targets:2,moves:38,maxDepth:3,loot:.25};
+    return {targets:3,moves:34,maxDepth:3,loot:.28};
+  }
 
   function showScreen(id){
     document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
     $("#"+id).classList.add("active");
   }
 
-  $("#playBtn").onclick=()=>showScreen("brief");
+  $("#playBtn").onclick=()=>{updateBrief();showScreen("brief")};
   $("#exitBtn").onclick=()=>{document.body.innerHTML='<section id="home" class="screen active" style="align-items:center;justify-content:center"><div style="text-align:center"><div class="logo">DIG OUT</div><p style="color:#6d8494">À bientôt 👋</p></div></section>'};
   $("#launchBtn").onclick=()=>{showScreen("game");startGame()};
+
+  function updateBrief(){
+    const w=WORLDS[worldIndex()], cfg=levelConfig(), stage=stageInWorld();
+    $("#briefLevel").textContent="NIVEAU "+level+" • "+w.title+" "+stage+"/3";
+    document.querySelector(".brief-world").textContent=w.name.split(" ")[0];
+    document.querySelector(".brief-title").textContent=w.title;
+    const infos=document.querySelectorAll(".info b");
+    infos[0].textContent=cfg.targets;
+    infos[1].textContent=cfg.maxDepth+" m";
+    infos[2].textContent=cfg.moves;
+  }
 
   function scanZone(i){
     const r=Math.floor(i/N),c=i%N,out=[i];
@@ -212,11 +242,18 @@ box-shadow:0 5px 0 #7daabc,0 8px 10px rgba(45,83,100,.16);transition:.12s}
   }
 
   function startGame(){
+    const cfg=levelConfig(), w=WORLDS[worldIndex()], stage=stageInWorld();
     const cells=Array.from({length:TOTAL},(_,i)=>({i,dug:0,signal:null,done:false,loot:false,lootFound:false}));
-    const used=new Set();while(used.size<2)used.add(rnd(TOTAL));
-    const survivors=[...used].map(i=>({i,depth:1+rnd(3),rescued:false}));
-    cells.forEach(c=>{if(!used.has(c.i)&&Math.random()<.22)c.loot=true});
-    state={tool:"scan",cells,survivors,saved:0,moves:40,maxMoves:40,inv:{drill:0,beacon:0,energy:0},freeDrill:false,ended:false};
+    const used=new Set();while(used.size<cfg.targets)used.add(rnd(TOTAL));
+    const survivors=[...used].map(i=>({i,depth:1+rnd(cfg.maxDepth),rescued:false}));
+    cells.forEach(c=>{if(!used.has(c.i)&&Math.random()<cfg.loot)c.loot=true});
+    state={tool:"scan",cfg,cells,survivors,saved:0,moves:cfg.moves,maxMoves:cfg.moves,inv:{drill:0,beacon:0,energy:0},freeDrill:false,ended:false};
+
+    $("#gameLevel").textContent="NIVEAU "+level+" • "+stage+"/3";
+    $("#worldLabel").textContent=w.name;
+    $("#goalLabel").textContent="Sauve "+cfg.targets+" personne"+(cfg.targets>1?"s":"");
+    document.querySelectorAll("#levelProgress i").forEach((d,i)=>d.style.background=i<stage?"#ff9a35":"#dce7ed");
+
     setTool("scan");render();updatePowers();$("#status").textContent="Scanne une zone, puis creuse là où ça chauffe.";$("#end").classList.remove("show");
   }
 
@@ -242,6 +279,8 @@ box-shadow:0 5px 0 #7daabc,0 8px 10px rgba(45,83,100,.16);transition:.12s}
       b.onclick=()=>act(c.i);g.appendChild(b);
     });
     $("#saved").textContent=state.saved;$("#moves").textContent=state.moves;
+    const heart=$("#saved").parentElement;
+    heart.innerHTML='❤️ <span id="saved">'+state.saved+'</span>/'+state.cfg.targets;
   }
 
   function clearSignals(){state.cells.forEach(c=>c.signal=null)}
@@ -281,7 +320,7 @@ box-shadow:0 5px 0 #7daabc,0 8px 10px rgba(45,83,100,.16);transition:.12s}
     }
 
     render();
-    if(state.saved===2)finish(true);else if(state.moves<=0)finish(false);
+    if(state.saved===state.cfg.targets)finish(true);else if(state.moves<=0)finish(false);
   }
 
   function findLoot(c){
@@ -317,13 +356,27 @@ box-shadow:0 5px 0 #7daabc,0 8px 10px rgba(45,83,100,.16);transition:.12s}
 
   function finish(win){
     state.ended=true;
-    $("#endEmoji").textContent=win?"🏆":"💥";
-    $("#endTitle").textContent=win?"Mission réussie !":"Mission échouée";
-    $("#endText").textContent=win?"Les 2 personnes sont sauvées.":"Tu n’as plus de coups. Rejoue et teste une autre stratégie.";
+    if(win){
+      const completedStage=stageInWorld();
+      const completedWorld=completedStage===3;
+      level++;
+      $("#endEmoji").textContent=completedWorld?"🌟":"🏆";
+      $("#endTitle").textContent=completedWorld?"NOUVEL UNIVERS DÉBLOQUÉ !":"NIVEAU "+level+" DÉBLOQUÉ !";
+      $("#endText").textContent=completedWorld
+        ? "Bravo ! Tu passes à "+WORLDS[worldIndex()].title+"."
+        : "Bien joué. La difficulté monte au prochain niveau.";
+      $("#restartBtn").textContent="CONTINUER";
+    }else{
+      $("#endEmoji").textContent="💥";
+      $("#endTitle").textContent="Mission échouée";
+      $("#endText").textContent="Rejoue le niveau "+level+".";
+      $("#restartBtn").textContent="REJOUER";
+    }
     $("#end").classList.add("show");
   }
 
-  $("#restartBtn").onclick=()=>{showScreen("brief");$("#end").classList.remove("show")};
+  $("#restartBtn").onclick=()=>{updateBrief();showScreen("brief");$("#end").classList.remove("show")};
+  updateBrief();
 })();
 </script>
 </body>
