@@ -1,610 +1,294 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#d9f0ff">
-  <title>DIG OUT</title>
-  <link rel="manifest" href="manifest.json">
-  <style>
-    :root{
-      --bg1:#d9f0ff; --bg2:#eef9ff; --bg3:#cfe6f2;
-      --ink:#173042; --muted:#6c8597; --card:#ffffffee; --line:#c6ddea;
-      --snow:#f9feff; --ice:#c3ecfb; --soil:#ba8358; --soil2:#83583e; --rock:#4f403b; --deep:#2e2524;
-      --orange:#ff9f1c; --locked:#e9eef2; --accent:#ffb23d;
-      --danger:#db4f4f; --success:#38c47a;
-      --worldA:#d9f0ff; --worldB:#eef9ff; --worldC:#cfe6f2;
-    }
-    body.flood{
-      --bg1:#8ed8ee; --bg2:#dff8ff; --bg3:#6bb9d3;
-      --snow:#dffaff; --ice:#69d3e8; --soil:#4e9cb1; --soil2:#34758f; --rock:#24566d; --deep:#153949;
-    }
-    body.flood .hero{background:linear-gradient(180deg,#7fd5eb,#dff9ff)}
-    body.flood .board-shell{background:linear-gradient(180deg,#55b8d5,#287e9d);border-color:#3b92ad}
-    body.flood .tile{box-shadow:0 7px 0 #28758d,0 11px 15px rgba(20,73,91,.25)}
-    .mission-progress{display:flex;gap:5px;align-items:center;margin-top:6px;font-size:10px;font-weight:900;color:var(--muted)}
-    .mission-dot{width:20px;height:6px;border-radius:999px;background:#d7e4ea;overflow:hidden}
-    .mission-dot.on{background:#ffad2e}
-    body.flood .mission-dot.on{background:#1c9fc6}
-    .score-pop{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(.6);z-index:60;
-      font-size:34px;font-weight:1000;color:#168d58;text-shadow:0 3px 0 #fff,0 8px 22px rgba(0,0,0,.25);
-      pointer-events:none;opacity:0;white-space:nowrap}
-    .score-pop.show{animation:scorePop 1.15s cubic-bezier(.2,.8,.2,1) forwards}
-    @keyframes scorePop{0%{opacity:0;transform:translate(-50%,-45%) scale(.4) rotate(-5deg)}
-      18%{opacity:1;transform:translate(-50%,-50%) scale(1.45) rotate(3deg)}
-      40%{transform:translate(-50%,-54%) scale(1.12)}
-      75%{opacity:1;transform:translate(-50%,-60%) scale(1)}
-      100%{opacity:0;transform:translate(-50%,-88%) scale(.88)}}
-    .spark{position:fixed;width:10px;height:10px;border-radius:50%;z-index:59;pointer-events:none;animation:spark .8s ease-out forwards}
-    @keyframes spark{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}
-    .combo-banner{position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);z-index:58;
-      font-size:18px;font-weight:1000;color:#ff8a00;background:#fff7d9;border:2px solid #ffd15a;border-radius:999px;
-      padding:8px 14px;opacity:0;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,.15)}
-    .combo-banner.show{animation:combo .8s ease-out forwards}
-    @keyframes combo{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}
-      100%{opacity:0;transform:translate(-50%,-80%) scale(.95)}}
-    .app.celebrate{animation:celebrate .38s ease}
-    @keyframes celebrate{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}50%{transform:translateX(3px)}75%{transform:translateX(-2px)}}
-    *{box-sizing:border-box}
-    html,body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);
-      background:linear-gradient(180deg,var(--bg1) 0%,var(--bg2) 38%,var(--bg3) 100%);min-height:100%}
-    body{min-height:100vh}
-    button{font:inherit}
-    .app{max-width:640px;margin:0 auto;padding:10px 10px 24px}
-    .hero{
-      position:relative;overflow:hidden;border-radius:22px;border:1px solid #b8d8e7;
-      background:linear-gradient(180deg,#dff4ff,#f8fdff);
-      box-shadow:0 12px 24px rgba(69,118,144,.12);padding:14px;margin-bottom:10px
-    }
-    .hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-    .brand{font-weight:1000;letter-spacing:.14em;font-size:27px}
-    .subtitle{font-size:12px;color:var(--muted);margin-top:2px}
-    .theme-pill{border-radius:999px;border:1px solid var(--line);padding:9px 11px;background:var(--card);font-size:12px;font-weight:900}
-    .objective{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 11px;
-      display:flex;justify-content:space-between;align-items:center;gap:8px}
-    .objective strong{display:block;font-size:15px}
-    .objective span{display:block;font-size:11px;color:var(--muted)}
-    .chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-    .chip{padding:7px 9px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:11px;font-weight:900}
-    .tutorial{
-      margin-bottom:10px;background:#fff7e8;border:1px solid #ffd79d;border-radius:18px;padding:12px 13px;
-      display:flex;align-items:center;gap:10px;box-shadow:0 8px 18px rgba(115,86,33,.08)
-    }
-    .tutorial .step{width:30px;height:30px;border-radius:50%;background:#ffb23d;display:flex;align-items:center;justify-content:center;font-weight:1000;flex:0 0 auto}
-    .tutorial b{display:block;font-size:13px}
-    .tutorial span{display:block;font-size:11px;color:#7a6547;margin-top:2px}
-    .board-shell{background:linear-gradient(180deg,#bfe0ee,#a8d0e1);border:1px solid #94c0d4;border-radius:22px;
-      padding:10px;box-shadow:0 12px 24px rgba(65,106,125,.14)}
-    .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
-    .cell{position:relative;min-height:64px;border:none;padding:0;background:none;border-radius:12px;cursor:pointer}
-    .tile{position:absolute;inset:0;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.72);
-      box-shadow:0 7px 0 #7daabc,0 11px 15px rgba(46,85,103,.2);
-      background:linear-gradient(180deg,var(--snow) 0 24%,var(--ice) 24% 32%,var(--soil) 32% 58%,var(--soil2) 58% 78%,var(--rock) 78%);
-      display:flex;align-items:center;justify-content:center;transition:.15s ease}
-    .cell:active .tile{transform:translateY(3px);box-shadow:0 4px 0 #7daabc,0 6px 9px rgba(46,85,103,.18)}
-    .cell.d1 .tile{background:linear-gradient(180deg,var(--ice) 0 15%,var(--soil) 15% 49%,var(--soil2) 49% 75%,var(--rock) 75%)}
-    .cell.d2 .tile{background:linear-gradient(180deg,var(--soil) 0 44%,var(--soil2) 44% 72%,var(--rock) 72%)}
-    .cell.d3 .tile{background:linear-gradient(180deg,var(--soil2) 0 60%,var(--rock) 60%)}
-    .cell.d4 .tile{background:linear-gradient(180deg,var(--rock),var(--deep));color:white}
-    .cell.rescued .tile{background:linear-gradient(180deg,#d9ffe9,#86ebb0)}
-    .cell.dead .tile{background:linear-gradient(180deg,#f1d7d7,#b06a6a);color:#4d2020}
-    .cell.signal .tile{outline:4px solid rgba(255,178,61,.9);outline-offset:1px}
-    .depth{position:absolute;top:5px;left:5px;border-radius:999px;background:#ffffffeb;color:#203343;font-size:10px;font-weight:1000;padding:3px 6px}
-    .layer-bars{position:absolute;left:6px;right:6px;bottom:6px;display:flex;gap:3px;justify-content:center}
-    .layer-bars i{height:5px;flex:1;border-radius:999px;background:#ffffff55;border:1px solid #ffffff99}
-    .layer-bars i.gone{background:#1d2b3455;border-color:#1d2b3477}
-    .loot-glint{position:absolute;right:6px;top:6px;font-size:14px;filter:drop-shadow(0 1px 2px #fff)}
-    .scan{position:absolute;right:5px;bottom:5px;border-radius:999px;background:#0e2130f0;color:white;font-size:9px;font-weight:900;padding:3px 6px}
-    .person{font-size:28px}
-    .rescue-label,.dead-label{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font-size:9px;font-weight:1000;border-radius:999px;padding:3px 6px;white-space:nowrap}
-    .rescue-label{background:#ffffffdd;color:#1f6b46}
-    .dead-label{background:#ffffffdd;color:#7b2626}
-    .toolbar{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 0 10px}
-    .tool{border-radius:18px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 10px;min-height:72px;position:relative;box-shadow:0 6px 14px rgba(38,75,92,.08);text-align:left;display:flex;align-items:center;gap:10px}
-    .tool.active{outline:3px solid #ffbd52;background:#fff8e9;box-shadow:0 8px 18px rgba(255,168,34,.18)}
-    .tool.locked{display:none}
-    .tool.tutorial-focus{animation:pulse 1.1s infinite}
-    @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,178,61,.45)}50%{box-shadow:0 0 0 8px rgba(255,178,61,0)}}
-    .tool span{display:block;font-size:28px;flex:0 0 auto}
-    .tool b{display:block;font-size:14px}
-    .tool small{display:block;font-size:10px;color:var(--muted);margin-top:2px}
-    .lock-badge{position:absolute;top:6px;right:6px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 5px;font-size:10px}
-    .unlock-strip{display:flex;gap:8px;margin:0 0 10px}
-    .unlock-card{flex:1;background:#f4f7f9;border:1px dashed #c9d5dc;border-radius:14px;padding:8px 10px;font-size:10px;color:#7e8d96;font-weight:800;text-align:center}
-    .event-banner{display:none;margin:0 0 10px;background:#e8f6ff;border:1px solid #9ed5ef;border-radius:16px;padding:10px 12px;font-size:12px;font-weight:900}
-    .event-banner.show{display:block;animation:eventPop .45s ease}
-    @keyframes eventPop{0%{transform:scale(.94);opacity:.2}100%{transform:scale(1);opacity:1}}
-    .status{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 11px;min-height:42px;font-size:12px;font-weight:750}
-    .energy{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:9px 11px}
-    .energy-top{display:flex;justify-content:space-between;font-size:11px;font-weight:900}
-    .bar{height:9px;background:#edf2f5;border-radius:999px;margin-top:7px;overflow:hidden}
-    .bar > i{display:block;height:100%;background:linear-gradient(90deg,#ffb23d,#ff9613);border-radius:999px;width:100%}
-    .bottom{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}
-    .btn{border-radius:15px;padding:11px 14px;font-weight:900}
-    .hint{border:1px solid var(--line);background:#fff;color:var(--ink)}
-    .new{border:none;background:linear-gradient(180deg,#ffb23d,#ff9716);color:#1f2937}
-    .overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(21,48,66,.5);z-index:30}
-    .overlay.show{display:flex}
-    .modal{width:100%;max-width:390px;background:#fff;border-radius:24px;padding:22px;text-align:center}
-    .modal .emoji{font-size:46px}.modal h2{margin:6px 0 8px}.modal p{margin:0 0 14px;color:var(--muted);font-size:13px}
-    .cta{border:none;border-radius:15px;background:linear-gradient(180deg,#ffb23d,#ff9716);color:#1f2937;padding:12px 15px;font-weight:1000}
-    @media(max-width:560px){
-      .brand{font-size:23px}.cell{min-height:58px}.grid{gap:5px}.toolbar{grid-template-columns:repeat(2,1fr)}
-      .tool{min-height:66px;padding:9px}.tool span{font-size:25px}.tool b{font-size:13px}
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#dff4ff">
+<title>DIG OUT</title>
+<style>
+:root{
+  --bg1:#dff4ff;--bg2:#f7fcff;--ink:#163246;--muted:#6b8190;--line:#cfe0e9;
+  --card:#ffffffee;--accent:#ffb13b;--green:#39c57a;--red:#ff624f;--orange:#ffad3d;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:linear-gradient(180deg,var(--bg1),var(--bg2));min-height:100vh}
+button{font:inherit}
+.app{max-width:620px;margin:0 auto;padding:10px 10px 28px}
+.top{background:#ffffffdd;border:1px solid var(--line);border-radius:22px;padding:13px 14px;box-shadow:0 10px 24px rgba(49,93,116,.10)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-size:23px;font-weight:1000;letter-spacing:.12em}
+.sub{font-size:11px;color:var(--muted);margin-top:2px}
+.world{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 10px;font-size:12px;font-weight:900}
+.mission{margin-top:9px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mission strong{font-size:14px}
+.chips{display:flex;gap:6px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 8px;font-size:11px;font-weight:900}
+.progress{display:flex;gap:5px;margin-top:8px}
+.dot{height:6px;flex:1;background:#dce7ed;border-radius:999px}
+.dot.on{background:var(--accent)}
+
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.action{border:none;border-radius:19px;background:#fff;padding:13px 12px;min-height:78px;text-align:left;box-shadow:0 7px 16px rgba(30,75,97,.10);border:1px solid var(--line)}
+.action.active{outline:3px solid #ffc96e;background:#fff8e9}
+.action .ico{font-size:28px;display:block;margin-bottom:3px}
+.action b{font-size:14px}
+.action small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+
+.inventory{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:9px 10px}
+.inventory-title{font-size:11px;font-weight:1000;color:var(--muted);margin-bottom:7px}
+.inventory-items{display:flex;gap:7px;flex-wrap:wrap}
+.empty{font-size:11px;color:#99a8b1}
+.inv{border:1px solid #d6e2e8;background:#fff;border-radius:12px;padding:7px 9px;font-size:12px;font-weight:900}
+.inv small{display:block;font-size:9px;color:var(--muted);font-weight:700}
+
+.status{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:15px;padding:10px 11px;font-size:12px;font-weight:800;min-height:42px}
+.energy{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:15px;padding:9px 11px}
+.energy-head{display:flex;justify-content:space-between;font-size:11px;font-weight:900}
+.bar{height:9px;background:#edf2f5;border-radius:999px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb13b,#ff8f16);width:100%;border-radius:999px}
+
+.board{margin-top:10px;background:linear-gradient(180deg,#bfe2f0,#9fcede);border:1px solid #91bfd2;border-radius:22px;padding:9px;box-shadow:0 13px 26px rgba(44,91,112,.14)}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.cell{position:relative;min-height:61px;border:none;background:none;padding:0}
+.tile{position:absolute;inset:0;border-radius:12px;border:1px solid rgba(255,255,255,.7);overflow:hidden;
+background:linear-gradient(180deg,#f9feff 0 25%,#c9eef8 25% 35%,#bd855d 35% 63%,#865c42 63% 82%,#4f403b 82%);
+box-shadow:0 5px 0 #7ca9bb,0 8px 12px rgba(45,83,100,.18);transition:.12s}
+.cell.d1 .tile{background:linear-gradient(180deg,#c9eef8 0 14%,#bd855d 14% 52%,#865c42 52% 78%,#4f403b 78%)}
+.cell.d2 .tile{background:linear-gradient(180deg,#bd855d 0 48%,#865c42 48% 75%,#4f403b 75%)}
+.cell.d3 .tile{background:linear-gradient(180deg,#865c42 0 62%,#4f403b 62%)}
+.cell.rescued .tile{background:linear-gradient(180deg,#d9ffe9,#86ebb0)}
+.cell.dead .tile{background:linear-gradient(180deg,#f0d7d7,#b66b6b)}
+.cell.strong .tile{outline:4px solid rgba(255,91,70,.95)}
+.cell.weak .tile{outline:4px solid rgba(255,177,61,.95)}
+.cell.none .tile{outline:3px solid rgba(145,158,168,.55)}
+.depth{position:absolute;top:5px;left:5px;background:#ffffffec;border-radius:999px;padding:3px 6px;font-size:9px;font-weight:1000}
+.person{position:absolute;left:50%;top:50%;transform:translate(-50%,-55%);font-size:25px}
+.tag{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);background:#ffffffdd;border-radius:999px;padding:2px 6px;font-size:8px;font-weight:1000}
+.layers{position:absolute;left:7px;right:7px;bottom:6px;display:flex;gap:3px}
+.layers i{height:4px;flex:1;border-radius:999px;background:#ffffffaa}
+.layers i.gone{background:#24323b44}
+.glint{position:absolute;right:5px;top:5px;font-size:14px}
+
+.event{display:none;margin-top:10px;background:#fff4d8;border:1px solid #ffd37b;border-radius:15px;padding:10px 11px;font-size:12px;font-weight:1000;text-align:center}
+.event.show{display:block;animation:pop .4s ease}
+@keyframes pop{0%{transform:scale(.94);opacity:.2}100%{transform:scale(1);opacity:1}}
+
+.overlay{position:fixed;inset:0;background:rgba(20,49,66,.5);display:none;align-items:center;justify-content:center;padding:20px;z-index:20}
+.overlay.show{display:flex}
+.modal{background:#fff;border-radius:24px;padding:22px;text-align:center;max-width:360px;width:100%}
+.modal .big{font-size:44px}
+.modal h2{margin:5px 0 7px}
+.modal p{font-size:13px;color:var(--muted)}
+.cta{border:none;background:linear-gradient(180deg,#ffbd54,#ff9716);border-radius:14px;padding:12px 15px;font-weight:1000}
+
+@media(max-width:480px){
+  .cell{min-height:56px}.grid{gap:4px}.brand{font-size:21px}.action{min-height:74px}
+}
+</style>
 </head>
 <body>
 <div class="app">
-  <section class="hero">
-    <div class="hero-top">
-      <div>
-        <div class="brand">DIG OUT</div>
-        <div class="subtitle">Sauvetage • urgence</div>
-      </div>
-      <div>
-        <div class="theme-pill" id="theme">🏔️ Avalanche</div>
-        <div class="mission-progress"><span id="missionLabel">Mission 1/3</span>
-          <i class="mission-dot on"></i><i class="mission-dot"></i><i class="mission-dot"></i>
-        </div>
-      </div>
+  <section class="top">
+    <div class="row">
+      <div><div class="brand">DIG OUT</div><div class="sub">Sauvetage • urgence</div></div>
+      <div class="world" id="world">🏔️ Avalanche</div>
     </div>
-
-    <div class="objective">
-      <div>
-        <strong id="objective">Sauve 2 personnes</strong>
-        <span id="objectiveSub">Mission d'entraînement</span>
-      </div>
+    <div class="mission">
+      <strong id="missionTitle">Mission 1/3</strong>
       <div class="chips">
-        <div class="chip">⏱ <span id="time">90</span>s</div>
-        <div class="chip">🧑‍🚒 <span id="saved">0</span>/<span id="targetCount">2</span></div>
+        <span class="chip">⏱ <span id="time">110</span>s</span>
+        <span class="chip">🧑‍🚒 <span id="saved">0</span>/<span id="targets">2</span></span>
       </div>
     </div>
+    <div class="progress"><i class="dot on"></i><i class="dot"></i><i class="dot"></i></div>
   </section>
 
-  <div class="toolbar">
-    <button class="tool" data-tool="dig" id="digTool"><span>⛏️</span><span><b>CREUSER</b><small>Retire 1 couche</small></span></button>
-    <button class="tool active tutorial-focus" data-tool="scan" id="scanTool"><span>📡</span><span><b>SCANNER</b><small>Repère une petite zone</small></span></button>
-    <button class="tool locked" data-tool="drill" id="drillTool"><span>🛠️</span><span><b>FOREUSE</b><small>+2 couches</small></span><i class="lock-badge">🔒</i></button>
-    <button class="tool locked" data-tool="dog" id="dogTool"><span>🐕</span><span><b>CHIEN</b><small>Trouve une piste</small></span><i class="lock-badge">🔒</i></button>
+  <div class="actions">
+    <button class="action active" data-tool="scan"><span class="ico">📡</span><b>SCANNER</b><small>Repère une petite zone</small></button>
+    <button class="action" data-tool="dig"><span class="ico">⛏️</span><b>CREUSER</b><small>Retire 1 couche</small></button>
   </div>
 
-  <div class="unlock-strip" id="unlockStrip">
-    <div class="unlock-card">🔒 Foreuse — bientôt</div>
-    <div class="unlock-card">🔒 Chien — bientôt</div>
-  </div>
-
-  <div class="tutorial" id="tutorial">
-    <div class="step" id="tutorialStep">1</div>
-    <div>
-      <b id="tutorialTitle">Scanne pour savoir OÙ creuser</b>
-      <span id="tutorialText">Le scanner ne trouve pas la personne : il repère une zone où quelqu'un est proche.</span>
-    </div>
-  </div>
-
-  <div class="event-banner" id="eventBanner">🌨️ Tempête de neige</div>
-  <section class="board-shell">
-    <div class="grid" id="grid"></div>
+  <section class="inventory">
+    <div class="inventory-title">🎒 Objets trouvés</div>
+    <div class="inventory-items" id="inventory"><span class="empty">Aucun objet pour l’instant</span></div>
   </section>
 
+  <div class="status" id="status">1. Scanne une zone. 2. Creuse quand le signal est fort.</div>
+  <div class="event" id="event"></div>
 
+  <section class="board"><div class="grid" id="grid"></div></section>
 
-  <div class="energy">
-    <div class="energy-top"><span>Énergie de sauvetage</span><span id="actionsLabel">32 / 32</span></div>
+  <section class="energy">
+    <div class="energy-head"><span>Énergie</span><span id="energyText">50 / 50</span></div>
     <div class="bar"><i id="energyFill"></i></div>
-  </div>
-
-  <div class="status" id="status">📡 Choisis une zone à scanner. Le nombre te dira combien de survivants sont proches.</div>
-
-  <div class="bottom">
-    <button class="btn hint" id="hint">💡 Aide</button>
-    <button class="btn new" id="newGame">Nouvelle partie</button>
-  </div>
+  </section>
 </div>
 
-<div class="score-pop" id="scorePop">SAUVÉ ! +100</div>
-<div class="combo-banner" id="comboBanner">COMBO x2 ✨</div>
 <div class="overlay" id="overlay">
   <div class="modal">
-    <div class="emoji" id="endEmoji">🏆</div>
+    <div class="big" id="endEmoji">🏆</div>
     <h2 id="endTitle">Mission réussie</h2>
     <p id="endText"></p>
-    <button class="cta" id="playAgain">Mission suivante</button>
+    <button class="cta" id="next">Mission suivante</button>
   </div>
 </div>
 
 <script>
 (() => {
-  const N=6, TOTAL=36;
-  const THEMES=[
-    {name:"🏔️ Avalanche",obj:"Sauve les survivants",sub:"Froid extrême • creuse sous la neige",className:"avalanche"},
-    {name:"🌊 Noyade",obj:"Retrouve les personnes piégées",sub:"L'eau monte • retrouve-les avant l'asphyxie",className:"flood"}
+  const N=6,TOTAL=36,$=q=>document.querySelector(q),rnd=n=>Math.floor(Math.random()*n);
+  let world=0,mission=1,state={};
+  const WORLDS=[
+    {name:"🏔️ Avalanche"},
+    {name:"🌊 Noyade"}
   ];
-  const $=q=>document.querySelector(q);
-  const grid=$("#grid"), status=$("#status"), overlay=$("#overlay");
-  const rnd=n=>Math.floor(Math.random()*n);
 
-  let level=1, currentWorld=0, missionInWorld=1, totalWins=0, state={};
+  function cfg(){
+    if(mission===1)return {targets:2,maxDepth:2,actions:50,time:110,scanCost:0,loot:.22,storm:false};
+    if(mission===2)return {targets:2,maxDepth:3,actions:46,time:100,scanCost:0,loot:.25,storm:true};
+    return {targets:3,maxDepth:3,actions:42,time:92,scanCost:1,loot:.28,storm:true};
+  }
 
   function scanZone(i){
     const r=Math.floor(i/N),c=i%N,out=[i];
     [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr,dc])=>{
-      const rr=r+dr,cc=c+dc;
-      if(rr>=0&&rr<N&&cc>=0&&cc<N) out.push(rr*N+cc);
+      const rr=r+dr,cc=c+dc;if(rr>=0&&rr<N&&cc>=0&&cc<N)out.push(rr*N+cc);
     });
     return out;
   }
+
   function around(i){
     const r=Math.floor(i/N),c=i%N,out=[];
     for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
-      const rr=r+dr,cc=c+dc;if(rr>=0&&rr<N&&cc>=0&&cc<N)out.push(rr*N+cc)
+      const rr=r+dr,cc=c+dc;if(rr>=0&&rr<N&&cc>=0&&cc<N)out.push(rr*N+cc);
     }
     return out;
   }
 
-  function levelConfig(){
-    if(missionInWorld===1) return {targets:2,maxDepth:2,actions:50,time:110,scanCost:0,storm:false,lootChance:.18};
-    if(missionInWorld===2) return {targets:2,maxDepth:3,actions:46,time:100,scanCost:0,storm:true,lootChance:.22};
-    return {targets:3,maxDepth:3,actions:42,time:92,scanCost:1,storm:true,lootChance:.26};
+  function build(){
+    const c=cfg();
+    const cells=Array.from({length:TOTAL},(_,i)=>({i,dug:0,signal:null,rescued:false,dead:false,loot:false,lootFound:false}));
+    const used=new Set();while(used.size<c.targets)used.add(rnd(TOTAL));
+    const survivors=[...used].map(i=>({i,depth:1+rnd(c.maxDepth),rescued:false}));
+    cells.forEach(x=>{if(!used.has(x.i)&&Math.random()<c.loot)x.loot=true});
+    return {c,cells,survivors};
   }
 
-  function buildMission(){
-    const cfg=levelConfig();
-    const cells=Array.from({length:TOTAL},(_,i)=>({i,dug:0,scan:null,rescued:false,dead:false,signal:false,loot:false,lootFound:false}));
-    const used=new Set();
-    while(used.size<cfg.targets) used.add(rnd(TOTAL));
-    const survivors=[...used].map(i=>({i,depth:1+rnd(cfg.maxDepth),rescued:false,dead:false}));
-    cells.forEach(c=>{
-      if(!used.has(c.i) && Math.random()<cfg.lootChance) c.loot=true;
-    });
-    return {cfg,cells,survivors};
-  }
-
-  function paintWorld(){
-    const t=THEMES[currentWorld];
-    document.body.classList.toggle("flood",t.className==="flood");
-    $("#theme").textContent=t.name;
-    $("#objective").textContent=t.obj;
-    $("#objectiveSub").textContent=(currentWorld===0 && missionInWorld===1) ? "Tutoriel rapide" : t.sub;
-    $("#missionLabel").textContent="Mission "+missionInWorld+"/3";
-    document.querySelectorAll(".mission-dot").forEach((d,i)=>d.classList.toggle("on",i<missionInWorld));
+  function start(){
+    if(state.timer)clearInterval(state.timer);
+    const m=build();
+    state={tool:"scan",cfg:m.c,cells:m.cells,survivors:m.survivors,saved:0,time:m.c.time,actions:m.c.actions,maxActions:m.c.actions,
+      inventory:{drill:0,beacon:0,energy:0},freeDrill:false,stormDone:false,ended:false};
+    $("#world").textContent=WORLDS[world].name;
+    $("#missionTitle").textContent="Mission "+mission+"/3";
+    document.querySelectorAll(".dot").forEach((d,i)=>d.classList.toggle("on",i<mission));
+    $("#status").textContent=mission===1?"1. Scanne une zone. 2. Creuse quand le signal est fort.":"Retrouve tous les survivants.";
+    $("#overlay").classList.remove("show");
+    updateInventory();render();
+    state.timer=setInterval(()=>{if(state.ended)return;state.time--;hud();if(state.time<=0)finish(false)},1000);
   }
 
   function hud(){
-    $("#time").textContent=state.time;
-    $("#saved").textContent=state.saved;
-    $("#targetCount").textContent=state.cfg.targets;
-    $("#actionsLabel").textContent=state.actions+" / "+state.maxActions;
-    $("#energyFill").style.width=Math.max(0,(state.actions/state.maxActions)*100)+"%";
+    $("#time").textContent=state.time;$("#saved").textContent=state.saved;$("#targets").textContent=state.cfg.targets;
+    $("#energyText").textContent=state.actions+" / "+state.maxActions;
+    $("#energyFill").style.width=Math.max(0,state.actions/state.maxActions*100)+"%";
   }
 
-  function refreshLocks(){
-    const drill=$("#drillTool"), dog=$("#dogTool");
-    const drillUnlocked=missionInWorld>=2 || currentWorld>0;
-    const dogUnlocked=missionInWorld>=3 || currentWorld>0;
-    state.drillUnlocked=drillUnlocked;
-    state.dogUnlocked=dogUnlocked;
-
-    drill.classList.toggle("locked",!drillUnlocked);
-    dog.classList.toggle("locked",!dogUnlocked);
-    drill.querySelector("small").textContent=drillUnlocked?"+2 couches":"Débloqué mission 2";
-    dog.querySelector("small").textContent=dogUnlocked?"Trouve une piste":"Débloqué mission 3";
-    drill.querySelector(".lock-badge").style.display=drillUnlocked?"none":"inline-block";
-    dog.querySelector(".lock-badge").style.display=dogUnlocked?"none":"inline-block";
-    const strip=$("#unlockStrip");
-    if(strip){
-      strip.children[0].textContent=drillUnlocked?"✅ Foreuse débloquée":"🔒 Foreuse — mission 2";
-      strip.children[1].textContent=dogUnlocked?"✅ Chien débloqué":"🔒 Chien — mission 3";
-      strip.style.display=(drillUnlocked&&dogUnlocked)?"none":"flex";
-    }
+  function setTool(t){
+    state.tool=t;document.querySelectorAll(".action").forEach(b=>b.classList.toggle("active",b.dataset.tool===t));
   }
+
+  function clearSignals(){state.cells.forEach(c=>c.signal=null)}
 
   function render(){
-    grid.innerHTML="";
-    state.cells.forEach((c,i)=>{
-      const b=document.createElement("button"); b.type="button";
-      b.className="cell d"+Math.min(c.dug,3)+(c.rescued?" rescued":"")+(c.dead?" dead":"")+(c.signal?" signal":"");
-      let center="";
-      if(c.rescued) center='<span class="person">🧑‍🚒</span><span class="rescue-label">SAUVÉ</span>';
-      else if(c.dead) center='<span class="person">💀</span><span class="dead-label">ICI</span>';
-      else if(c.lootFound) center='<span class="person">🎁</span><span class="rescue-label">OUTIL</span>';
-      const bars='<span class="layer-bars">'+[1,2,3].map(d=>'<i class="'+(c.dug>=d?'gone':'')+'"></i>').join('')+'</span>';
-      const glint=(c.loot&&!c.lootFound&&c.dug>=1)?'<span class="loot-glint">✨</span>':'';
-      b.innerHTML=`<div class="tile"><span class="depth">${c.dug===0?"SURFACE":c.dug+" m"}</span>${glint}${center}${c.scan!==null?`<span class="scan">📡 ${c.scan}</span>`:""}${bars}</div>`;
-      b.addEventListener("click",()=>act(i));
-      grid.appendChild(b);
-    });
-    refreshLocks();hud();
+    const g=$("#grid");g.innerHTML="";
+    state.cells.forEach(c=>{
+      const b=document.createElement("button");b.className="cell d"+Math.min(c.dug,3)+(c.rescued?" rescued":"")+(c.dead?" dead":"")+(c.signal?" "+c.signal:"");
+      const bars=[1,2,3].map(d=>'<i class="'+(c.dug>=d?'gone':'')+'"></i>').join("");
+      const center=c.rescued?'<span class="person">🧑‍🚒</span><span class="tag">SAUVÉ</span>':c.dead?'<span class="person">💀</span><span class="tag">ICI</span>':"";
+      const glint=(c.loot&&!c.lootFound&&c.dug>=1)?'<span class="glint">✨</span>':"";
+      b.innerHTML='<div class="tile"><span class="depth">'+(c.dug===0?"SURFACE":c.dug+" m")+'</span>'+glint+center+'<span class="layers">'+bars+'</span></div>';
+      b.onclick=()=>act(c.i);g.appendChild(b);
+    });hud();
   }
 
-  function setTool(tool){
-    state.tool=tool;
-    document.querySelectorAll(".tool").forEach(b=>b.classList.toggle("active",b.dataset.tool===tool));
+  function spend(n){if(state.actions<n){$("#status").textContent="Plus assez d’énergie.";return false}state.actions-=n;return true}
+
+  function showEvent(t){const e=$("#event");e.textContent=t;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),1800)}
+
+  function updateInventory(){
+    const box=$("#inventory"),parts=[];
+    if(state.inventory.drill)parts.push('<button class="inv" data-i="drill">🛠️ Foreuse x'+state.inventory.drill+'<small>+2 couches</small></button>');
+    if(state.inventory.beacon)parts.push('<button class="inv" data-i="beacon">📍 Balise x'+state.inventory.beacon+'<small>révèle une zone</small></button>');
+    if(state.inventory.energy)parts.push('<button class="inv" data-i="energy">⚡ Boost x'+state.inventory.energy+'<small>+6 énergie</small></button>');
+    box.innerHTML=parts.length?parts.join(""):'<span class="empty">Aucun objet pour l’instant</span>';
+    box.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>useItem(b.dataset.i));
   }
 
-  function spend(n){
-    if(state.actions<n){status.textContent="Tu n'as plus assez d'énergie.";return false}
-    state.actions-=n;return true;
-  }
-
-  function clearSignals(){ state.cells.forEach(c=>c.signal=false); }
-
-  function tutorialTo(step){
-    state.tutorialStep=step;
-    const box=$("#tutorial"), stepEl=$("#tutorialStep"), title=$("#tutorialTitle"), text=$("#tutorialText");
-    $("#scanTool").classList.remove("tutorial-focus");
-    $("#digTool").classList.remove("tutorial-focus");
-    if(step===1){
-      box.style.display="flex";
-      stepEl.textContent="1";
-      title.textContent="Scanne pour savoir OÙ creuser";
-      text.textContent="Le scanner montre une petite croix. Signal FORT = quelqu’un est dedans. Signal FAIBLE = quelqu’un est proche.";
-      $("#scanTool").classList.add("tutorial-focus");
-      setTool("scan");
-    } else if(step===2){
-      box.style.display="none";
-      stepEl.textContent="2";
-      title.textContent="Le nombre indique la proximité";
-      text.textContent="Un signal FORT aide beaucoup, mais le scanner ne quadrille plus tout le plateau.";
-      $("#digTool").classList.add("tutorial-focus");
-      setTool("dig");
-    } else if(step===3){
-      box.style.display="none";
-      stepEl.textContent="3";
-      title.textContent="Creuse jusqu'à le voir";
-      text.textContent="La profondeur maximale est de 3 m. Ensuite, la difficulté vient des événements.";
-      $("#digTool").classList.add("tutorial-focus");
-    } else {
-      box.style.display="none";
-    }
-    render();
-  }
-
-  function rescueFX(){
-    const now=Date.now();
-    state.combo = (now-state.lastRescueAt<12000) ? state.combo+1 : 1;
-    state.lastRescueAt=now;
-
-    const bonus = state.saved>=state.cfg.targets ? 6 : 4;
-    state.actions=Math.min(state.maxActions,state.actions+bonus);
-    hud();
-
-    const pop=$("#scorePop");
-    pop.textContent=state.saved>=state.cfg.targets ? "PARFAIT ! 🌟" : "SAUVÉ ! +" + bonus + " ÉNERGIE";
-    pop.classList.remove("show"); void pop.offsetWidth; pop.classList.add("show");
-
-    if(state.combo>=2){
-      const combo=$("#comboBanner");
-      combo.textContent="COMBO x"+state.combo+" ✨";
-      combo.classList.remove("show"); void combo.offsetWidth; combo.classList.add("show");
-    }
-
-    const app=document.querySelector(".app");
-    app.classList.remove("celebrate"); void app.offsetWidth; app.classList.add("celebrate");
-
-    if(navigator.vibrate) navigator.vibrate([35,20,55,20,80]);
-
-    for(let k=0;k<30;k++){
-      const e=document.createElement("i"); e.className="spark";
-      e.style.left="50%"; e.style.top="45%";
-      e.style.background=k%4===0?"#ffb23d":k%4===1?"#38c47a":k%4===2?"#7dd9f5":"#ffd95a";
-      e.style.setProperty("--dx",(Math.random()*260-130)+"px");
-      e.style.setProperty("--dy",(Math.random()*-210-25)+"px");
-      document.body.appendChild(e); setTimeout(()=>e.remove(),950);
-    }
-
-    try{
-      const AC=window.AudioContext||window.webkitAudioContext;
-      const ac=new AC();
-      [520,660,880].forEach((freq,idx)=>{
-        const o=ac.createOscillator(), g=ac.createGain();
-        o.type="sine";
-        o.frequency.setValueAtTime(freq,ac.currentTime+idx*.06);
-        g.gain.setValueAtTime(.06,ac.currentTime+idx*.06);
-        g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.25+idx*.06);
-        o.connect(g); g.connect(ac.destination);
-        o.start(ac.currentTime+idx*.06); o.stop(ac.currentTime+.28+idx*.06);
-      });
-    }catch(e){}
-  }
-
-  function showEvent(text){
-    const b=$("#eventBanner");
-    b.textContent=text;b.classList.add("show");
-    clearTimeout(state.eventTimer);
-    state.eventTimer=setTimeout(()=>b.classList.remove("show"),2200);
+  function useItem(t){
+    if(t==="drill"&&state.inventory.drill){state.inventory.drill--;state.freeDrill=true;$("#status").textContent="🛠️ Foreuse prête : prochain creusage = 2 couches."}
+    if(t==="beacon"&&state.inventory.beacon){state.inventory.beacon--;const s=state.survivors.find(x=>!x.rescued);if(s){clearSignals();around(s.i).forEach(j=>state.cells[j].signal="strong");render()}$("#status").textContent="📍 Zone utile révélée."}
+    if(t==="energy"&&state.inventory.energy){state.inventory.energy--;state.actions=Math.min(state.maxActions,state.actions+6);$("#status").textContent="⚡ +6 énergie.";hud()}
+    updateInventory();
   }
 
   function findLoot(c){
-    if(!c.loot || c.lootFound || c.dug<1)return false;
+    if(!c.loot||c.lootFound||c.dug<1)return;
     c.lootFound=true;
-    const roll=rnd(3);
-    if(roll===0){
-      state.actions=Math.min(state.maxActions,state.actions+6);
-      showEvent("🎁 OBJET TROUVÉ ! Kit d'énergie +6");
-      status.textContent="🎒 Jackpot ! Tu récupères +6 énergie.";
-    }else if(roll===1){
-      state.freeDrill=1;
-      showEvent("🎁 OBJET TROUVÉ ! Foreuse gratuite");
-      status.textContent="🛠️ Tu as trouvé une foreuse : prochain creusage = 2 couches.";
-    }else{
-      const t=state.survivors.find(s=>!s.rescued);
-      if(t){ clearSignals(); around(t.i).forEach(j=>state.cells[j].signal=true); }
-      showEvent("🎁 OBJET TROUVÉ ! Balise de secours");
-      status.textContent="🗺️ Une zone contenant un survivant est révélée.";
-    }
-    hud(); return true;
+    const r=rnd(3);
+    if(r===0){state.inventory.drill++;showEvent("🎁 FOREUSE TROUVÉE !");$("#status").textContent="🛠️ Pouvoir : retire 2 couches d’un coup."}
+    else if(r===1){state.inventory.beacon++;showEvent("🎁 BALISE TROUVÉE !");$("#status").textContent="📍 Pouvoir : révèle une zone utile."}
+    else{state.inventory.energy++;showEvent("🎁 BOOST TROUVÉ !");$("#status").textContent="⚡ Pouvoir : +6 énergie quand tu veux."}
+    updateInventory();
   }
 
   function maybeStorm(){
-    if(!state.cfg.storm || state.ended || state.stormDone)return;
-    const trigger = missionInWorld===2 ? 18 : 12;
-    if(state.actions<=trigger){
-      state.stormDone=true;
-      const candidates=state.cells.filter(c=>!c.rescued&&!c.dead);
-      for(let k=0;k<Math.min(5,candidates.length);k++){
-        const c=candidates[rnd(candidates.length)];
-        c.dug=Math.max(0,c.dug-1);
-      }
-      showEvent("🌨️ TEMPÊTE ! La neige recouvre plusieurs zones.");
-      status.textContent="🌨️ Tempête de neige : certaines cases viennent de regagner 1 couche.";
-      render();
-    }
+    if(!state.cfg.storm||state.stormDone||state.actions>16)return;
+    state.stormDone=true;
+    const candidates=state.cells.filter(c=>!c.rescued);
+    for(let k=0;k<4;k++){const c=candidates[rnd(candidates.length)];c.dug=Math.max(0,c.dug-1)}
+    showEvent("🌨️ TEMPÊTE ! Des couches se reforment.");
+    $("#status").textContent="🌨️ La neige a recouvert plusieurs zones.";
   }
 
   function act(i){
     if(state.ended)return;
-    const c=state.cells[i], person=state.survivors.find(s=>s.i===i&&!s.rescued);
-
+    const c=state.cells[i],person=state.survivors.find(s=>s.i===i&&!s.rescued);
     if(state.tool==="scan"){
       if(!spend(state.cfg.scanCost))return;
-      clearSignals();
-      const zone=scanZone(i);
-      const exact=zone.filter(j=>state.survivors.some(s=>s.i===j&&!s.rescued)).length;
-      const nearby=around(i).filter(j=>state.survivors.some(s=>s.i===j&&!s.rescued)).length;
-      c.scan = exact>0 ? "FORT" : (nearby>0 ? "FAIBLE" : "RIEN");
-      zone.forEach(j=>state.cells[j].signal=true);
-      if(exact>0){
-        status.textContent="📡 Signal FORT : quelqu’un est dans la croix surlignée.";
-        if(state.tutorialStep===1) tutorialTo(2);
-      }else if(nearby>0){
-        status.textContent="📡 Signal FAIBLE : quelqu’un est proche, mais pas forcément dans les cases surlignées.";
-      }else{
-        status.textContent="📡 Aucun signal ici.";
-      }
-    } else if(state.tool==="drill"){
-      if(!state.drillUnlocked){status.textContent="🔒 La foreuse arrive plus tard dans la progression.";return}
-      if(!spend(3))return;
-      c.dug=Math.min(3,c.dug+2);
-      status.textContent="🛠️ Deux couches retirées.";
-    } else if(state.tool==="dog"){
-      if(!state.dogUnlocked){status.textContent="🔒 Le chien se débloque plus tard.";return}
-      if(state.dogUsed){status.textContent="🐕 Le chien a déjà été utilisé.";return}
-      state.dogUsed=true;
-      const t=state.survivors.find(s=>!s.rescued);
-      if(t){
-        clearSignals();
-        around(t.i).forEach(j=>state.cells[j].signal=true);
-        status.textContent="🐕 Le chien a repéré une zone suspecte.";
-      }
-    } else {
+      clearSignals();const zone=scanZone(i);
+      const exact=zone.some(j=>state.survivors.some(s=>s.i===j&&!s.rescued));
+      const near=around(i).some(j=>state.survivors.some(s=>s.i===j&&!s.rescued));
+      zone.forEach(j=>state.cells[j].signal=exact?"strong":(near?"weak":"none"));
+      $("#status").textContent=exact?"🔴 Signal fort : creuse dans la zone rouge.":near?"🟠 Signal faible : quelqu’un est proche.":"⚪ Rien ici.";
+    }else{
       if(!spend(1))return;
-      if(state.freeDrill){
-        c.dug=Math.min(3,c.dug+2);
-        state.freeDrill=0;
-        status.textContent="🛠️ Foreuse trouvée utilisée : 2 couches retirées !";
-      }else{
-        c.dug=Math.min(3,c.dug+1);
-        status.textContent="⛏️ Tu retires une couche.";
-      }
-      if(state.tutorialStep===2) tutorialTo(3);
+      c.dug=Math.min(3,c.dug+(state.freeDrill?2:1));state.freeDrill=false;
+      $("#status").textContent="⛏️ Tu retires une couche.";
+      findLoot(c);maybeStorm();
     }
-
-    findLoot(c);
-    maybeStorm();
-
-    if(person&&c.dug>=person.depth){
-      person.rescued=true;c.rescued=true;state.saved++;
-      status.textContent=`✅ SAUVÉ ! +100 • Survivant trouvé à ${person.depth} couche${person.depth>1?"s":""}.`;
-      rescueFX();
-      if(state.tutorialStep<=3) tutorialTo(4);
-    }
-
+    if(person&&c.dug>=person.depth){person.rescued=true;c.rescued=true;state.saved++;showEvent("✅ SAUVÉ !");$("#status").textContent="✅ Survivant sauvé !"}
     render();
-    if(state.saved>=state.cfg.targets)finish(true);
-    else if(state.actions<=0)finish(false);
-  }
-
-  function revealMissed(){
-    state.survivors.forEach(s=>{
-      if(!s.rescued){
-        s.dead=true;
-        const c=state.cells[s.i];
-        c.dead=true;
-        c.dug=Math.max(c.dug,s.depth);
-      }
-    });
-    render();
+    if(state.saved>=state.cfg.targets)finish(true);else if(state.actions<=0)finish(false);
   }
 
   function finish(win){
-    if(state.ended)return;
-    state.ended=true;clearInterval(state.timer);
-
+    if(state.ended)return;state.ended=true;clearInterval(state.timer);
     if(win){
-      totalWins++;
-      level++;
-      const finishedWorld = missionInWorld===3;
-      if(finishedWorld){
-        missionInWorld=1;
-        currentWorld=(currentWorld+1)%THEMES.length;
-      }else{
-        missionInWorld++;
-      }
-      $("#endEmoji").textContent=finishedWorld?"🌟":"🏆";
-      $("#endTitle").textContent=finishedWorld?"NOUVEL UNIVERS !":"Mission réussie";
-      $("#endText").textContent=finishedWorld
-        ? "Bravo ! Tu débloques "+THEMES[currentWorld].name+". L'interface et l'urgence changent."
-        : "Excellent ! Mission "+(missionInWorld-1)+"/3 terminée. La suivante sera un peu plus difficile.";
-      overlay.classList.add("show");
-    } else {
-      revealMissed();
-      $("#endEmoji").textContent="💀";
-      $("#endTitle").textContent="Mission échouée";
-      $("#endText").textContent="Les cases rouges montrent où étaient les survivants que tu n'as pas trouvés.";
-      overlay.classList.add("show");
-    }
-  }
-
-  function startNewMission(){
-    if(state.timer)clearInterval(state.timer);
-    const m=buildMission();
-    state={
-      tool:"scan",time:m.cfg.time,actions:m.cfg.actions,maxActions:m.cfg.actions,saved:0,
-      cells:m.cells,survivors:m.survivors,ended:false,timer:null,dogUsed:false,
-      cfg:m.cfg,tutorialStep:level===1?1:4,drillUnlocked:false,dogUnlocked:false,
-      combo:0,lastRescueAt:0,freeDrill:0,stormDone:false,eventTimer:null
-    };
-    paintWorld();
-    status.textContent=level===1
-      ? "1. SCANNE une zone. 2. CREUSE quand le signal est fort."
-      : (currentWorld===1 ? "🌊 L'eau monte. Scanne, localise et libère les personnes piégées." : "🏔️ Retrouve les survivants avant la fin.");
-    overlay.classList.remove("show");
-    if(level===1){
-      $("#tutorial").style.display="flex";
-      tutorialTo(1);
+      const completed=mission===3;
+      $("#endEmoji").textContent=completed?"🌟":"🏆";
+      $("#endTitle").textContent=completed?"Nouvel univers !":"Mission réussie";
+      if(completed){mission=1;world=(world+1)%WORLDS.length;$("#endText").textContent="Tu débloques "+WORLDS[world].name+"."}
+      else{mission++;$("#endText").textContent="La prochaine mission sera un peu plus difficile."}
     }else{
-      $("#tutorial").style.display="none";
-      setTool("scan");
-      render();
+      state.survivors.forEach(s=>{if(!s.rescued){const c=state.cells[s.i];c.dead=true;c.dug=Math.max(c.dug,s.depth)}});render();
+      $("#endEmoji").textContent="💀";$("#endTitle").textContent="Trop tard";$("#endText").textContent="Les cases rouges montrent les survivants manqués.";
     }
-    state.timer=setInterval(()=>{
-      if(state.ended)return;
-      state.time--;
-      hud();
-      if(state.time<=0)finish(false);
-    },1000);
+    $("#overlay").classList.add("show");
   }
 
-  document.querySelectorAll(".tool").forEach(btn=>btn.addEventListener("click",()=>{
-    const tool=btn.dataset.tool;
-    if(tool==="drill"&&!state.drillUnlocked){status.textContent="🔒 La foreuse arrive plus tard.";return}
-    if(tool==="dog"&&!state.dogUnlocked){status.textContent="🔒 Le chien se débloque plus tard.";return}
-    setTool(tool);
-  }));
-
-  $("#hint").addEventListener("click",()=>{
-    const t=state.survivors.find(s=>!s.rescued);if(!t)return;
-    clearSignals();
-    around(t.i).forEach(j=>state.cells[j].signal=true);
-    status.textContent="💡 Une zone avec un survivant vient d'être surlignée.";
-    render();
-  });
-
-  $("#newGame").addEventListener("click",()=>startNewMission());
-  $("#playAgain").addEventListener("click",()=>startNewMission());
-
-  startNewMission();
+  document.querySelectorAll(".action").forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+  $("#next").onclick=start;
+  start();
 })();
 </script>
 </body>
