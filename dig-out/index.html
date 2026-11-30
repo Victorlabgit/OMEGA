@@ -26,13 +26,23 @@
     .mission-dot{width:26px;height:7px;border-radius:999px;background:#d7e4ea;overflow:hidden}
     .mission-dot.on{background:#ffad2e}
     body.flood .mission-dot.on{background:#1c9fc6}
-    .score-pop{position:fixed;left:50%;top:43%;transform:translate(-50%,-50%) scale(.6);z-index:60;
-      font-size:30px;font-weight:1000;color:#168d58;text-shadow:0 2px 0 #fff,0 6px 18px rgba(0,0,0,.2);
-      pointer-events:none;opacity:0}
-    .score-pop.show{animation:scorePop .9s ease-out forwards}
-    @keyframes scorePop{0%{opacity:0;transform:translate(-50%,-45%) scale(.5)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}70%{opacity:1;transform:translate(-50%,-58%) scale(1)}100%{opacity:0;transform:translate(-50%,-80%) scale(.9)}}
+    .score-pop{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(.6);z-index:60;
+      font-size:34px;font-weight:1000;color:#168d58;text-shadow:0 3px 0 #fff,0 8px 22px rgba(0,0,0,.25);
+      pointer-events:none;opacity:0;white-space:nowrap}
+    .score-pop.show{animation:scorePop 1.15s cubic-bezier(.2,.8,.2,1) forwards}
+    @keyframes scorePop{0%{opacity:0;transform:translate(-50%,-45%) scale(.4) rotate(-5deg)}
+      18%{opacity:1;transform:translate(-50%,-50%) scale(1.45) rotate(3deg)}
+      40%{transform:translate(-50%,-54%) scale(1.12)}
+      75%{opacity:1;transform:translate(-50%,-60%) scale(1)}
+      100%{opacity:0;transform:translate(-50%,-88%) scale(.88)}}
     .spark{position:fixed;width:10px;height:10px;border-radius:50%;z-index:59;pointer-events:none;animation:spark .8s ease-out forwards}
     @keyframes spark{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}
+    .combo-banner{position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);z-index:58;
+      font-size:18px;font-weight:1000;color:#ff8a00;background:#fff7d9;border:2px solid #ffd15a;border-radius:999px;
+      padding:8px 14px;opacity:0;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,.15)}
+    .combo-banner.show{animation:combo .8s ease-out forwards}
+    @keyframes combo{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}
+      100%{opacity:0;transform:translate(-50%,-80%) scale(.95)}}
     .app.celebrate{animation:celebrate .38s ease}
     @keyframes celebrate{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}50%{transform:translateX(3px)}75%{transform:translateX(-2px)}}
     *{box-sizing:border-box}
@@ -156,7 +166,7 @@
 
   <div class="toolbar">
     <button class="tool" data-tool="dig" id="digTool"><span>⛏️</span><b>Creuser</b><small>retire 1 couche</small></button>
-    <button class="tool active tutorial-focus" data-tool="scan" id="scanTool"><span>📡</span><b>Scanner</b><small>repère une zone proche</small></button>
+    <button class="tool active tutorial-focus" data-tool="scan" id="scanTool"><span>📡</span><b>Scanner</b><small>GRATUIT au début</small></button>
     <button class="tool locked" data-tool="drill" id="drillTool"><span>🛠️</span><b>Foreuse</b><small>plus tard</small><i class="lock-badge">🔒</i></button>
     <button class="tool locked" data-tool="dog" id="dogTool"><span>🐕</span><b>Chien</b><small>plus tard</small><i class="lock-badge">🔒</i></button>
   </div>
@@ -175,6 +185,7 @@
 </div>
 
 <div class="score-pop" id="scorePop">SAUVÉ ! +100</div>
+<div class="combo-banner" id="comboBanner">COMBO x2 ✨</div>
 <div class="overlay" id="overlay">
   <div class="modal">
     <div class="emoji" id="endEmoji">🏆</div>
@@ -206,9 +217,9 @@
   }
 
   function levelConfig(){
-    if(missionInWorld===1) return {targets:2,maxDepth:2,actions:34,time:90,scanCost:1};
-    if(missionInWorld===2) return {targets:3,maxDepth:2,actions:33,time:82,scanCost:1};
-    return {targets:3,maxDepth:3,actions:31,time:74,scanCost:1};
+    if(missionInWorld===1) return {targets:2,maxDepth:1,actions:48,time:105,scanCost:0};
+    if(missionInWorld===2) return {targets:2,maxDepth:2,actions:44,time:95,scanCost:0};
+    return {targets:3,maxDepth:2,actions:40,time:88,scanCost:1};
   }
 
   function buildMission(){
@@ -225,7 +236,7 @@
     document.body.classList.toggle("flood",t.className==="flood");
     $("#theme").textContent=t.name;
     $("#objective").textContent=t.obj;
-    $("#objectiveSub").textContent=t.sub;
+    $("#objectiveSub").textContent=(currentWorld===0 && missionInWorld===1) ? "Début facile • scanner gratuit • 48 énergie" : t.sub;
     $("#missionLabel").textContent="Mission "+missionInWorld+"/3";
     document.querySelectorAll(".mission-dot").forEach((d,i)=>d.classList.toggle("on",i<missionInWorld));
   }
@@ -312,27 +323,50 @@
   }
 
   function rescueFX(){
+    const now=Date.now();
+    state.combo = (now-state.lastRescueAt<12000) ? state.combo+1 : 1;
+    state.lastRescueAt=now;
+
+    const bonus = state.saved>=state.cfg.targets ? 6 : 4;
+    state.actions=Math.min(state.maxActions,state.actions+bonus);
+    hud();
+
     const pop=$("#scorePop");
-    pop.textContent=state.saved>=state.cfg.targets ? "PARFAIT ! ✨" : "SAUVÉ ! +100";
+    pop.textContent=state.saved>=state.cfg.targets ? "PARFAIT ! 🌟" : "SAUVÉ ! +" + bonus + " ÉNERGIE";
     pop.classList.remove("show"); void pop.offsetWidth; pop.classList.add("show");
-    document.querySelector(".app").classList.remove("celebrate");
-    void document.querySelector(".app").offsetWidth;
-    document.querySelector(".app").classList.add("celebrate");
-    if(navigator.vibrate) navigator.vibrate([45,25,70]);
-    for(let k=0;k<16;k++){
-      const e=document.createElement("i"); e.className="spark";
-      e.style.left="50%"; e.style.top="46%";
-      e.style.background=k%3===0?"#ffb23d":k%3===1?"#38c47a":"#7dd9f5";
-      e.style.setProperty("--dx",(Math.random()*180-90)+"px");
-      e.style.setProperty("--dy",(Math.random()*-150-20)+"px");
-      document.body.appendChild(e); setTimeout(()=>e.remove(),850);
+
+    if(state.combo>=2){
+      const combo=$("#comboBanner");
+      combo.textContent="COMBO x"+state.combo+" ✨";
+      combo.classList.remove("show"); void combo.offsetWidth; combo.classList.add("show");
     }
+
+    const app=document.querySelector(".app");
+    app.classList.remove("celebrate"); void app.offsetWidth; app.classList.add("celebrate");
+
+    if(navigator.vibrate) navigator.vibrate([35,20,55,20,80]);
+
+    for(let k=0;k<30;k++){
+      const e=document.createElement("i"); e.className="spark";
+      e.style.left="50%"; e.style.top="45%";
+      e.style.background=k%4===0?"#ffb23d":k%4===1?"#38c47a":k%4===2?"#7dd9f5":"#ffd95a";
+      e.style.setProperty("--dx",(Math.random()*260-130)+"px");
+      e.style.setProperty("--dy",(Math.random()*-210-25)+"px");
+      document.body.appendChild(e); setTimeout(()=>e.remove(),950);
+    }
+
     try{
       const AC=window.AudioContext||window.webkitAudioContext;
-      const ac=new AC(), o=ac.createOscillator(), g=ac.createGain();
-      o.type="sine"; o.frequency.setValueAtTime(520,ac.currentTime); o.frequency.exponentialRampToValueAtTime(880,ac.currentTime+.16);
-      g.gain.setValueAtTime(.08,ac.currentTime); g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.22);
-      o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime+.23);
+      const ac=new AC();
+      [520,660,880].forEach((freq,idx)=>{
+        const o=ac.createOscillator(), g=ac.createGain();
+        o.type="sine";
+        o.frequency.setValueAtTime(freq,ac.currentTime+idx*.06);
+        g.gain.setValueAtTime(.06,ac.currentTime+idx*.06);
+        g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.25+idx*.06);
+        o.connect(g); g.connect(ac.destination);
+        o.start(ac.currentTime+idx*.06); o.stop(ac.currentTime+.28+idx*.06);
+      });
     }catch(e){}
   }
 
@@ -433,11 +467,12 @@
     state={
       tool:"scan",time:m.cfg.time,actions:m.cfg.actions,maxActions:m.cfg.actions,saved:0,
       cells:m.cells,survivors:m.survivors,ended:false,timer:null,dogUsed:false,
-      cfg:m.cfg,tutorialStep:level===1?1:4,drillUnlocked:false,dogUnlocked:false
+      cfg:m.cfg,tutorialStep:level===1?1:4,drillUnlocked:false,dogUnlocked:false,
+      combo:0,lastRescueAt:0
     };
     paintWorld();
     status.textContent=level===1
-      ? "📡 Choisis une zone à scanner. Le nombre te dira combien de survivants sont proches."
+      ? "📡 Le scanner est GRATUIT au début. Scanne plusieurs zones puis creuse seulement là où il y a un signal."
       : (currentWorld===1 ? "🌊 L'eau monte. Scanne, localise et libère les personnes piégées." : "🏔️ Retrouve les survivants avant la fin.");
     overlay.classList.remove("show");
     if(level===1){
