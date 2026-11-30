@@ -62,9 +62,12 @@ box-shadow:0 5px 0 #7daabc,0 8px 10px rgba(45,83,100,.16);transition:.12s}
 .cell.d1 .tile{background:linear-gradient(180deg,#c9eef8 0 13%,#bd855d 13% 51%,#865c42 51% 77%,#4f403b 77%)}
 .cell.d2 .tile{background:linear-gradient(180deg,#bd855d 0 47%,#865c42 47% 74%,#4f403b 74%)}
 .cell.d3 .tile{background:linear-gradient(180deg,#865c42 0 60%,#4f403b 60%)}
-.cell.hot .tile{outline:4px solid rgba(255,87,73,.95)}
-.cell.warm .tile{outline:4px solid rgba(255,181,64,.95)}
-.cell.cold .tile{outline:3px solid rgba(150,162,171,.5)}
+.cell.hot .tile{outline:5px solid rgba(255,70,70,1);box-shadow:0 0 0 4px rgba(255,70,70,.18),0 5px 0 #7daabc,0 8px 10px rgba(45,83,100,.16);animation:radarHot .65s ease}
+.cell.warm .tile{outline:5px solid rgba(255,170,40,1);box-shadow:0 0 0 4px rgba(255,170,40,.16),0 5px 0 #7daabc,0 8px 10px rgba(45,83,100,.16);animation:radarWarm .65s ease}
+.cell.cold .tile{outline:4px solid rgba(125,145,160,.8);filter:saturate(.55);animation:radarCold .5s ease}
+@keyframes radarHot{0%{transform:scale(.88);filter:brightness(1.35)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes radarWarm{0%{transform:scale(.9);filter:brightness(1.2)}100%{transform:scale(1)}}
+@keyframes radarCold{0%{opacity:.55}100%{opacity:1}}
 .cell.done .tile{background:linear-gradient(180deg,#e1ffed,#8be9b4)}
 .depth{position:absolute;left:5px;top:5px;background:#ffffffec;border-radius:999px;padding:3px 6px;font-size:9px;font-weight:1000}
 .layers{position:absolute;left:7px;right:7px;bottom:6px;display:flex;gap:3px}
@@ -218,7 +221,13 @@ box-shadow:0 5px 0 #7daabc,0 8px 10px rgba(45,83,100,.16);transition:.12s}
   }
 
   function setTool(t){
-    state.tool=t;document.querySelectorAll(".tool").forEach(b=>b.classList.toggle("active",b.dataset.tool===t))
+    state.tool=t;
+    document.querySelectorAll(".tool").forEach(b=>b.classList.toggle("active",b.dataset.tool===t));
+    if(t==="scan"){
+      $("#status").textContent="📡 SCANNER ACTIF — touche une case du plateau.";
+    }else{
+      $("#status").textContent="⛏️ CREUSER ACTIF — touche une case pour enlever 1 couche.";
+    }
   }
 
   document.querySelectorAll(".tool").forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
@@ -242,11 +251,23 @@ box-shadow:0 5px 0 #7daabc,0 8px 10px rgba(45,83,100,.16);transition:.12s}
     const c=state.cells[i],person=state.survivors.find(s=>s.i===i&&!s.rescued);
 
     if(state.tool==="scan"){
-      clearSignals();const zone=scanZone(i);
+      clearSignals();
+      const zone=scanZone(i);
       const exact=zone.some(j=>state.survivors.some(s=>s.i===j&&!s.rescued));
       const near=around(i).some(j=>state.survivors.some(s=>s.i===j&&!s.rescued));
-      zone.forEach(j=>state.cells[j].signal=exact?"hot":(near?"warm":"cold"));
-      $("#status").textContent=exact?"🔴 Très chaud — creuse ici.":near?"🟠 Tu chauffes…":"⚪ Rien ici.";
+      const signal=exact?"hot":(near?"warm":"cold");
+      zone.forEach(j=>state.cells[j].signal=signal);
+      render();
+      if(exact){
+        $("#status").textContent="🔴 SIGNAL FORT — creuse dans les cases rouges.";
+        if(navigator.vibrate)navigator.vibrate([25,20,45]);
+      }else if(near){
+        $("#status").textContent="🟠 SIGNAL FAIBLE — un survivant est proche.";
+        if(navigator.vibrate)navigator.vibrate(25);
+      }else{
+        $("#status").textContent="⚪ AUCUN SIGNAL — essaie ailleurs.";
+      }
+      return;
     }else{
       if(state.moves<=0)return;
       state.moves--;
