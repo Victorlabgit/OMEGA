@@ -89,7 +89,11 @@
     .cell.rescued .tile{background:linear-gradient(180deg,#d9ffe9,#86ebb0)}
     .cell.dead .tile{background:linear-gradient(180deg,#f1d7d7,#b06a6a);color:#4d2020}
     .cell.signal .tile{outline:4px solid rgba(255,178,61,.9);outline-offset:1px}
-    .depth{position:absolute;top:5px;left:5px;border-radius:999px;background:#ffffffd9;color:#203343;font-size:10px;font-weight:1000;padding:3px 6px}
+    .depth{position:absolute;top:5px;left:5px;border-radius:999px;background:#ffffffeb;color:#203343;font-size:10px;font-weight:1000;padding:3px 6px}
+    .layer-bars{position:absolute;left:6px;right:6px;bottom:6px;display:flex;gap:3px;justify-content:center}
+    .layer-bars i{height:5px;flex:1;border-radius:999px;background:#ffffff55;border:1px solid #ffffff99}
+    .layer-bars i.gone{background:#1d2b3455;border-color:#1d2b3477}
+    .loot-glint{position:absolute;right:6px;top:6px;font-size:14px;filter:drop-shadow(0 1px 2px #fff)}
     .scan{position:absolute;right:5px;bottom:5px;border-radius:999px;background:#0e2130f0;color:white;font-size:9px;font-weight:900;padding:3px 6px}
     .person{font-size:28px}
     .rescue-label,.dead-label{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font-size:9px;font-weight:1000;border-radius:999px;padding:3px 6px;white-space:nowrap}
@@ -214,6 +218,14 @@
 
   let level=1, currentWorld=0, missionInWorld=1, totalWins=0, state={};
 
+  function scanZone(i){
+    const r=Math.floor(i/N),c=i%N,out=[i];
+    [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr,dc])=>{
+      const rr=r+dr,cc=c+dc;
+      if(rr>=0&&rr<N&&cc>=0&&cc<N) out.push(rr*N+cc);
+    });
+    return out;
+  }
   function around(i){
     const r=Math.floor(i/N),c=i%N,out=[];
     for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
@@ -223,9 +235,9 @@
   }
 
   function levelConfig(){
-    if(missionInWorld===1) return {targets:2,maxDepth:2,actions:50,time:110,scanCost:0,storm:false,lootChance:.08};
-    if(missionInWorld===2) return {targets:2,maxDepth:3,actions:46,time:100,scanCost:0,storm:true,lootChance:.12};
-    return {targets:3,maxDepth:3,actions:42,time:92,scanCost:1,storm:true,lootChance:.16};
+    if(missionInWorld===1) return {targets:2,maxDepth:2,actions:50,time:110,scanCost:0,storm:false,lootChance:.18};
+    if(missionInWorld===2) return {targets:2,maxDepth:3,actions:46,time:100,scanCost:0,storm:true,lootChance:.22};
+    return {targets:3,maxDepth:3,actions:42,time:92,scanCost:1,storm:true,lootChance:.26};
   }
 
   function buildMission(){
@@ -282,7 +294,9 @@
       if(c.rescued) center='<span class="person">🧑‍🚒</span><span class="rescue-label">SAUVÉ</span>';
       else if(c.dead) center='<span class="person">💀</span><span class="dead-label">ICI</span>';
       else if(c.lootFound) center='<span class="person">🎁</span><span class="rescue-label">OUTIL</span>';
-      b.innerHTML=`<div class="tile"><span class="depth">${c.dug}m</span>${center}${c.scan!==null?`<span class="scan">📡 ${c.scan}</span>`:""}</div>`;
+      const bars='<span class="layer-bars">'+[1,2,3].map(d=>'<i class="'+(c.dug>=d?'gone':'')+'"></i>').join('')+'</span>';
+      const glint=(c.loot&&!c.lootFound&&c.dug>=1)?'<span class="loot-glint">✨</span>':'';
+      b.innerHTML=`<div class="tile"><span class="depth">${c.dug} / 3 m</span>${glint}${center}${c.scan!==null?`<span class="scan">📡 ${c.scan}</span>`:""}${bars}</div>`;
       b.addEventListener("click",()=>act(i));
       grid.appendChild(b);
     });
@@ -310,14 +324,14 @@
       box.style.display="flex";
       stepEl.textContent="1";
       title.textContent="Scanne pour savoir OÙ creuser";
-      text.textContent="Le scanner te dit combien de survivants sont dans la case choisie ou juste autour.";
+      text.textContent="Le scanner montre une petite croix. Signal FORT = quelqu’un est dedans. Signal FAIBLE = quelqu’un est proche.";
       $("#scanTool").classList.add("tutorial-focus");
       setTool("scan");
     } else if(step===2){
       box.style.display="flex";
       stepEl.textContent="2";
       title.textContent="Le nombre indique la proximité";
-      text.textContent="Exemple : 📡 1 = il y a 1 survivant dans cette zone. Creuse dans les cases surlignées.";
+      text.textContent="Un signal FORT aide beaucoup, mais le scanner ne quadrille plus tout le plateau.";
       $("#digTool").classList.add("tutorial-focus");
       setTool("dig");
     } else if(step===3){
@@ -393,16 +407,16 @@
     const roll=rnd(3);
     if(roll===0){
       state.actions=Math.min(state.maxActions,state.actions+6);
-      showEvent("🎒 Trouvé : kit d'énergie +6");
+      showEvent("🎁 OBJET TROUVÉ ! Kit d'énergie +6");
       status.textContent="🎒 Jackpot ! Tu récupères +6 énergie.";
     }else if(roll===1){
       state.freeDrill=1;
-      showEvent("🛠️ Trouvé : coup de foreuse gratuit");
+      showEvent("🎁 OBJET TROUVÉ ! Foreuse gratuite");
       status.textContent="🛠️ Tu as trouvé une foreuse : prochain creusage = 2 couches.";
     }else{
       const t=state.survivors.find(s=>!s.rescued);
       if(t){ clearSignals(); around(t.i).forEach(j=>state.cells[j].signal=true); }
-      showEvent("🗺️ Trouvé : balise de secours");
+      showEvent("🎁 OBJET TROUVÉ ! Balise de secours");
       status.textContent="🗺️ Une zone contenant un survivant est révélée.";
     }
     hud(); return true;
@@ -431,14 +445,18 @@
     if(state.tool==="scan"){
       if(!spend(state.cfg.scanCost))return;
       clearSignals();
-      const zone=around(i);
-      c.scan=zone.filter(j=>state.survivors.some(s=>s.i===j&&!s.rescued)).length;
+      const zone=scanZone(i);
+      const exact=zone.filter(j=>state.survivors.some(s=>s.i===j&&!s.rescued)).length;
+      const nearby=around(i).filter(j=>state.survivors.some(s=>s.i===j&&!s.rescued)).length;
+      c.scan = exact>0 ? "FORT" : (nearby>0 ? "FAIBLE" : "RIEN");
       zone.forEach(j=>state.cells[j].signal=true);
-      if(c.scan>0){
-        status.textContent=`📡 ${c.scan} survivant${c.scan>1?"s":""} dans la zone surlignée. Maintenant CREUSE dans ces cases.`;
+      if(exact>0){
+        status.textContent="📡 Signal FORT : quelqu’un est dans la croix surlignée.";
         if(state.tutorialStep===1) tutorialTo(2);
+      }else if(nearby>0){
+        status.textContent="📡 Signal FAIBLE : quelqu’un est proche, mais pas forcément dans les cases surlignées.";
       }else{
-        status.textContent="📡 Aucun survivant dans cette zone. Scanne ailleurs.";
+        status.textContent="📡 Aucun signal ici.";
       }
     } else if(state.tool==="drill"){
       if(!state.drillUnlocked){status.textContent="🔒 La foreuse arrive plus tard dans la progression.";return}
